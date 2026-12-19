@@ -13,7 +13,7 @@ class EvaluationOracle:
     def __init__(self, world, cfg: ExperimentConfig):
         self.world, self.cfg = world, cfg
         self.animals = world.animals
-        self.gt_xy = np.array([a.center[:2] for a in world.animals])
+        self.found: set[int] = set()      # animals detected at least once, judged at that moment
         self.tan_h = np.tan(np.deg2rad(cfg.sensor.hfov_deg) / 2)
         self.tan_v = np.tan(vertical_fov_rad(cfg.sensor.image_width, cfg.sensor.image_height, cfg.sensor.hfov_deg) / 2)
         self.ever_visible: set[int] = set()
@@ -21,8 +21,14 @@ class EvaluationOracle:
         self.collisions = 0
         self.collision_samples = 0
         self.min_clearance = np.inf
-        self._samples = np.vstack([a.surface_samples for a in world.animals])
-        self._owner = np.concatenate([[a.animal_id] * len(a.surface_samples) for a in world.animals])
+        self.sync()
+
+    def sync(self):
+        """Read the animals' current positions (they only change when they walk)."""
+        self.animals = self.world.animals
+        self.gt_xy = np.array([a.center[:2] for a in self.animals])
+        self._samples = np.vstack([a.surface_samples for a in self.animals])
+        self._owner = np.concatenate([[a.animal_id] * len(a.surface_samples) for a in self.animals])
 
     # -- matching ----------------------------------------------------------
     def match(self, track_xy, radius):
@@ -40,6 +46,20 @@ class EvaluationOracle:
         tp = len(matched)
         return dict(tp=tp, fp=n_t - tp, fn=n_a - tp, matched=matched, errors=errs,
                     precision=tp / n_t, recall=tp / n_a)
+
+    def credit(self, detections, radius):
+        """Match one image's detections to where the animals are right now."""
+        self.found |= set(self.match([d.estimated_ground_position for d in detections], radius)["matched"])
+
+    def score(self, track_xy, radius):
+        """Standing animals are matched to the final tracks, as published. A walking animal has left
+        the spot where it was seen, so it counts as found if a detection matched it at the time;
+        tracks beyond that number are false or repeated."""
+        if not self.world.moving:
+            return self.match(track_xy, radius)
+        n, tp = len(track_xy), min(len(self.found), len(track_xy))
+        return dict(tp=tp, fp=n - tp, fn=len(self.animals) - tp, matched=sorted(self.found), errors=[],
+                    precision=tp / n if n else float("nan"), recall=tp / len(self.animals))
 
     # -- true observability ------------------------------------------------
     def visible_fraction_per_animal(self, pose):

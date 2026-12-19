@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from nbv_wildlife.camera_geometry import camera_basis_from_yaw_pitch
-from nbv_wildlife.camera_perception import ImageBasedWildlifeDetector
+from nbv_wildlife.camera_perception import ImageBasedWildlifeDetector, UnreliableDetector
 from nbv_wildlife.config import ExperimentConfig
 from nbv_wildlife.occupancy import OccupancyMap
 from nbv_wildlife.observation_model import ObservationModel
@@ -17,8 +17,9 @@ from nbv_wildlife.belief_map import LayeredBeliefMap
 from nbv_wildlife.planners import (NBVPlanner, RandomPolicy, FixedRoutePolicy, PlannerInput,
                                    lawnmower_route, grid_route)
 from nbv_wildlife.camera_geometry import vertical_fov_rad
-from nbv_wildlife.sensors import RaycastRGBCamera, Mid360Lidar
+from nbv_wildlife.sensors import LidarScan, Mid360Lidar, RaycastRGBCamera
 from nbv_wildlife.tracking import TrackManager
+from nbv_wildlife.viewpoints import CameraPose
 
 
 @dataclass
@@ -32,6 +33,7 @@ class Observation:
     cell_v: np.ndarray          # model line-of-sight probability for those cells
     entropy_drop_bits: float
     lidar_points: np.ndarray = None   # current scan returns (for visualisation)
+    actual_pose: object = None        # where the sensors really were (differs under position error)
 
 
 class DroneSimulation:
@@ -39,8 +41,14 @@ class DroneSimulation:
         self.cfg, self.method = cfg, method
         wc = cfg.world
         self.camera = RaycastRGBCamera(world, cfg.sensor)
-        self.lidar = Mid360Lidar(world, cfg.sensor, np.random.default_rng(seed + 7))
+        self.lidar = Mid360Lidar(world, cfg.sensor, np.random.default_rng(seed + 7),
+                                  cfg.realism.lidar_dropout)
         self.detector = ImageBasedWildlifeDetector(min_area_px=cfg.sensor.min_blob_area_px)
+        r = cfg.realism
+        if r.half_detection_area_px > 0 or r.false_alarms_per_image > 0:
+            self.detector = UnreliableDetector(self.detector, r.half_detection_area_px, r.false_alarms_per_image,
+                                               np.random.default_rng(seed + 11))
+        self._drift = np.random.default_rng(seed + 13)
         self.occ = OccupancyMap(wc.width, wc.depth, cfg.belief.z_max_m, cfg.belief.voxel_m)
         self.model = ObservationModel(cfg.belief, cfg.sensor)
         self.belief = LayeredBeliefMap(wc.width, wc.depth, cfg.belief)
@@ -72,23 +80,35 @@ class DroneSimulation:
 
     # -- one observation ----------------------------------------------------
     def observe(self) -> Observation:
-        pose = self.pose
-        image = self.camera.render(pose)
+        pose = self.pose                      # where the drone believes it is
+        actual, error = pose, None
+        if self.cfg.realism.position_error_m > 0:
+            error = self._drift.normal(0, self.cfg.realism.position_error_m, 3)
+            actual = CameraPose(np.asarray(pose.position, float) + error, pose.yaw, pose.pitch)
+        image = self.camera.render(actual)
         dets = self.detector.detect(image, pose, camera_basis_from_yaw_pitch, self.cfg.sensor.hfov_deg)
-        scan = self.lidar.scan(pose)
+        scan = self.lidar.scan(actual)
+        if error is not None:                 # the drone places the scan where it thinks it is
+            scan = LidarScan(scan.origin - error, scan.hits - error, scan.free_ends - error, scan.n_rays)
         self.occ.integrate(scan)
         idx, v = self.model.visibility(self.occ, self.belief.centers, pose)
         h0 = self.belief.total_entropy_bits()
         self.belief.update(idx, v, dets, self.model)
         self.tracks.update(dets, self.step)
         return Observation(self.step, pose, image, dets, len(scan.hits), idx, v,
-                           h0 - self.belief.total_entropy_bits(), scan.hits)
+                           h0 - self.belief.total_entropy_bits(), scan.hits, actual)
 
     def plan(self):
         inp = PlannerInput(self.pose, self.belief, self.occ, self.model, self.step, self.bounds, self.cfg.planner,
                            tuple(tuple(p[:2]) for p in self.tracks.positions))
         nxt = self.policy.choose(inp)
         return nxt, dict(self.policy.last_info)
+
+    def can_reach(self, pose):
+        """Is there enough battery left to fly there?"""
+        limit = self.cfg.realism.max_flight_m
+        leg = float(np.linalg.norm(np.asarray(pose.position) - np.asarray(self.pose.position)))
+        return limit <= 0 or self.distance + leg <= limit
 
     def move_to(self, pose):
         d = float(np.linalg.norm(np.asarray(pose.position) - np.asarray(self.pose.position)))

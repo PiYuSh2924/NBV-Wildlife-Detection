@@ -3,6 +3,7 @@ observation budget for every method; multiple deterministic seeds.
 
   python experiments/run_benchmarks.py --seeds 10 --observations 30 --workers 2
   python experiments/run_benchmarks.py --quick          # tiny smoke run
+  python experiments/run_benchmarks.py --scenario walking --calibration configs/calibration.json
 
 Outputs (under --out, default results/benchmarks/<name>_<config-digest>/):
   config.json, manifest.json, runs.csv, steps.csv, observability.csv,
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from nbv_wildlife.config import ExperimentConfig, validate  # noqa: E402
+from nbv_wildlife.scenarios import SCENARIOS, apply_scenario  # noqa: E402
 
 
 def run_seed(args):
@@ -34,7 +36,7 @@ def run_seed(args):
     from nbv_wildlife.episode import run_episode
     cfg = ExperimentConfig.from_dict(cfg_dict)
     log = logging.getLogger("bench")
-    world = GroundTruthWorld(cfg.world, seed, seed)       # same world for all methods
+    world = GroundTruthWorld(cfg.world, seed, seed, cfg.realism)       # same world for all methods
     out = Path(out_dir)
     (out / "worlds").mkdir(parents=True, exist_ok=True)
     (out / "trajectories").mkdir(exist_ok=True)
@@ -89,6 +91,7 @@ def main():
     ap.add_argument("--calibration", type=str, default=None, help="calibration.json from calibrate_detector.py")
     ap.add_argument("--name", type=str, default="benchmark")
     ap.add_argument("--out", type=str, default=None)
+    ap.add_argument("--scenario", choices=list(SCENARIOS), default="baseline", help="test condition, see scenarios.py")
     ap.add_argument("--quick", action="store_true", help="2 seeds, 8 observations, small forest")
     a = ap.parse_args()
 
@@ -103,6 +106,8 @@ def main():
     if a.calibration:
         cal = json.loads(Path(a.calibration).read_text())
         cfg.belief.p_detect = float(cal["p_detect_ci95"][0])  # conservative: lower 95% bound
+    if a.scenario != "baseline":
+        cfg = apply_scenario(cfg, a.scenario)
     cfg.name = a.name
     validate(cfg)
 

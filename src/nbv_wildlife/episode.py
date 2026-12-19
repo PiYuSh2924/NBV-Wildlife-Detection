@@ -16,7 +16,10 @@ def _first(vals, thr):
     return float("nan")
 
 
-def run_episode(world, cfg: ExperimentConfig, method: str, seed: int, snapshot_steps=()):
+def run_episode(world, cfg: ExperimentConfig, method: str, seed: int, snapshot_steps=(), on_step=None):
+    """`on_step(sim, obs, oracle, row)` is called after every observation, for recording or display."""
+    world.set_time(0.0)
+    clock = 0.0
     sim = DroneSimulation(world, cfg, method, seed)
     oracle = EvaluationOracle(world, cfg)
     ec = cfg.evaluation
@@ -25,8 +28,13 @@ def run_episode(world, cfg: ExperimentConfig, method: str, seed: int, snapshot_s
     h_initial = sim.belief.mean_entropy()
     for k in range(cfg.observations):
         obs = sim.observe()
-        frac, infov = oracle.update_visibility(sim.pose)
-        cov = oracle.update_coverage(sim.pose, sim.belief.centers)
+        if k:
+            oracle.check_path(flown_from, obs.actual_pose.position)
+        flown_from = obs.actual_pose.position
+        oracle.sync()
+        frac, infov = oracle.update_visibility(obs.actual_pose)
+        cov = oracle.update_coverage(obs.actual_pose, sim.belief.centers)
+        oracle.credit(obs.detections, ec.match_radius_m)
         # observability-model validity rows (evaluator-only)
         v_full = np.zeros(len(sim.belief.centers)); v_full[obs.cell_idx] = obs.cell_v
         for a in world.animals:
@@ -38,7 +46,7 @@ def run_episode(world, cfg: ExperimentConfig, method: str, seed: int, snapshot_s
             obs_rows.append(dict(method=method, seed=seed, step=k, animal_id=a.animal_id,
                                  v_pred=float(v_full[ci]), true_visible_frac=float(frac[a.animal_id]),
                                  detected=int(det_here)))
-        m = oracle.match(sim.tracks.positions, ec.match_radius_m)
+        m = oracle.score(sim.tracks.positions, ec.match_radius_m)
         n_vis = len(oracle.ever_visible)
         matched_visible = len(set(m["matched"]) & oracle.ever_visible)
         row = dict(method=method, seed=seed, step=k, n_obs=k + 1,
@@ -53,21 +61,27 @@ def run_episode(world, cfg: ExperimentConfig, method: str, seed: int, snapshot_s
                    x=float(sim.pose.position[0]), y=float(sim.pose.position[1]), z=float(sim.pose.position[2]),
                    yaw=float(sim.pose.yaw), pitch=float(sim.pose.pitch))
         for r in ec.match_radius_sweep_m:
-            row[f"recall_r{r:g}"] = oracle.match(sim.tracks.positions, r)["recall"]
+            row[f"recall_r{r:g}"] = oracle.score(sim.tracks.positions, r)["recall"]
         if k in snapshot_steps:
             snaps[k] = sim.belief.snapshot()
         if k == cfg.observations - 1:
-            hist.append(row); break
+            hist.append(row)
+            if on_step:
+                on_step(sim, obs, oracle, row)
+            break
         t0 = time.time()
         nxt, info = sim.plan()
         row.update({f"plan_{key}": val for key, val in info.items()})
         row["plan_seconds"] = time.time() - t0
         hist.append(row)
-        if nxt is None:
+        if on_step:
+            on_step(sim, obs, oracle, row)
+        if nxt is None or not sim.can_reach(nxt):
             break
-        oracle.check_path(sim.pose.position, nxt.position)
         row_next_d = sim.move_to(nxt)
         row["next_leg_m"] = row_next_d
+        clock += cfg.realism.seconds_per_observation + row_next_d / cfg.planner.speed_mps
+        world.set_time(clock)
     last = hist[-1]
     recall_curve = [r["recall"] for r in hist]
     summary = dict(method=method, seed=seed, observations_used=len(hist), total_animals=len(world.animals),

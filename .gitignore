@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 outputs/perception_benchmarks/
+build/
+dist/
+results/benchmarks/*/parts/
+results/benchmarks/*/run.log

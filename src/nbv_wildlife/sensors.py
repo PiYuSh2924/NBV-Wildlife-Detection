@@ -18,7 +18,8 @@ ANIMAL_RGB = (235, 10, 199)  # synthetic detector marker colour (ASSUMPTION A06)
 _SKY = np.array([122, 148, 168], np.float32)
 _BASE = {"ground": np.array([51, 43, 31], np.float32),
          "trunk": np.array([77, 48, 28], np.float32),
-         "crown": np.array([48, 100, 42], np.float32)}
+         "crown": np.array([48, 100, 42], np.float32),
+         "shrub": np.array([66, 92, 40], np.float32)}
 _LIGHT = np.array([0.35, -0.25, 0.9]); _LIGHT /= np.linalg.norm(_LIGHT)
 
 
@@ -70,7 +71,9 @@ class Mid360Lidar:
     'inverted' (sensor axis down) so the band covers -52..+7 deg world
     elevation: a >=38 deg blind cone remains around nadir (physical limit)."""
 
-    def __init__(self, world: 'GroundTruthWorld', cfg: SensorConfig, rng: np.random.Generator | None = None):
+    def __init__(self, world: 'GroundTruthWorld', cfg: SensorConfig, rng: np.random.Generator | None = None,
+                 dropout: float = 0.0):
+        self.dropout = float(dropout)
         self._scene, self.cfg, self._rng = world.scene, cfg, rng
         az = np.linspace(-np.pi, np.pi, cfg.lidar_azimuth_samples, endpoint=False)
         el = np.deg2rad(np.linspace(cfg.lidar_vfov_deg[0], cfg.lidar_vfov_deg[1], cfg.lidar_elevation_samples))
@@ -88,6 +91,10 @@ class Mid360Lidar:
         t = self._scene.cast_rays(o3d.core.Tensor(rays, dtype=o3d.core.Dtype.Float32))["t_hit"].numpy()
         rng_max = self.cfg.lidar_range_m
         ok = np.isfinite(t) & (t <= rng_max) & (t > 0.2)
+        if self.dropout > 0 and self._rng is not None:
+            # a lost return says nothing about free space either, so the whole ray is dropped
+            kept = self._rng.random(len(t)) >= self.dropout
+            t, dirs, ok = t[kept], dirs[kept], ok[kept]
         tt = t[ok]
         if self.cfg.lidar_range_noise_sigma_m > 0 and self._rng is not None:
             tt = tt + self._rng.normal(0, self.cfg.lidar_range_noise_sigma_m, tt.shape)

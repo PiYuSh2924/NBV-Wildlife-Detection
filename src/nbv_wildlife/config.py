@@ -99,6 +99,29 @@ class EvalConfig:
 
 
 @dataclass
+class RealismConfig:
+    """Effects the published benchmark leaves out. Everything is off by default, and every
+    value is an ASSUMPTION chosen to stress the planners, not a measurement."""
+    scenario: str = "baseline"
+    # animals
+    herd_size: int = 1                   # 1 = placed independently
+    herd_radius_m: float = 9.0
+    walk_speed_mps: float = 0.0          # 0 = standing still
+    mean_rest_s: float = 15.0
+    home_range_m: float = 12.0           # animals stay within this distance of where they started
+    # vegetation
+    shrubs_per_hectare: float = 0.0
+    # sensing
+    lidar_dropout: float = 0.0           # share of returns lost
+    position_error_m: float = 0.0        # per-axis sigma between where the drone is and where it believes it is
+    half_detection_area_px: float = 0.0  # blob area detected half of the time; 0 = detector never misses
+    false_alarms_per_image: float = 0.0
+    # mission
+    max_flight_m: float = 0.0            # battery range; 0 = unlimited
+    seconds_per_observation: float = 2.0
+
+
+@dataclass
 class ExperimentConfig:
     name: str = "benchmark"
     observations: int = 30
@@ -110,12 +133,16 @@ class ExperimentConfig:
     belief: BeliefConfig = field(default_factory=BeliefConfig)
     planner: PlannerConfig = field(default_factory=PlannerConfig)
     evaluation: EvalConfig = field(default_factory=EvalConfig)
+    realism: RealismConfig = field(default_factory=RealismConfig)
 
     def to_dict(self) -> dict:
         return _jsonable(asdict(self))
 
     def digest(self) -> str:
-        blob = json.dumps(self.to_dict(), sort_keys=True).encode()
+        d = self.to_dict()
+        if self.realism == RealismConfig():
+            del d["realism"]             # keeps the digests of runs made before this section existed
+        blob = json.dumps(d, sort_keys=True).encode()
         return hashlib.sha256(blob).hexdigest()[:12]
 
     @classmethod
@@ -148,7 +175,12 @@ def _build(cls, d):
 
 
 def validate(cfg: ExperimentConfig) -> None:
-    w, s, b, p = cfg.world, cfg.sensor, cfg.belief, cfg.planner
+    w, s, b, p, r = cfg.world, cfg.sensor, cfg.belief, cfg.planner, cfg.realism
+    if r.herd_size < 1 or not 0 <= r.lidar_dropout < 1:
+        raise ValueError("herd_size must be >= 1 and lidar_dropout in [0, 1)")
+    if min(r.walk_speed_mps, r.shrubs_per_hectare, r.position_error_m, r.half_detection_area_px,
+           r.false_alarms_per_image, r.max_flight_m) < 0:
+        raise ValueError("realism settings must not be negative")
     if w.width <= 10 or w.depth <= 10:
         raise ValueError("forest must be larger than 10 m")
     if cfg.observations < 2:

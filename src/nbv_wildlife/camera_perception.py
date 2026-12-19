@@ -10,6 +10,7 @@ class ImageDetection:
     confidence: float
     estimated_ground_position: np.ndarray
     class_name: str = "wildlife_proxy"
+    area_px: int = 0
 
 
 class ImageBasedWildlifeDetector:
@@ -93,8 +94,35 @@ class ImageBasedWildlifeDetector:
                 bbox_xyxy=(int(x), int(y), int(x2), int(y2)),
                 confidence=confidence,
                 estimated_ground_position=estimate,
+                area_px=int(area),
             ))
         return detections
+
+
+class UnreliableDetector:
+    """Wraps the proxy detector with the two ways a real one fails: it misses small targets,
+    and it reports animals that are not there. Both depend only on the image and the pose."""
+
+    def __init__(self, detector, half_area_px, false_alarms_per_image, rng):
+        self.detector, self.half_area_px = detector, float(half_area_px)
+        self.false_alarms, self.rng = float(false_alarms_per_image), rng
+
+    def p_detect(self, area_px):
+        """Rises smoothly with size: 0.2 at half of half_area_px, 0.5 at it, 0.8 at twice it."""
+        if self.half_area_px <= 0:
+            return 1.0
+        return area_px ** 2 / (area_px ** 2 + self.half_area_px ** 2)
+
+    def detect(self, rgb_image, pose, camera_basis, horizontal_fov_deg=60.0):
+        found = [d for d in self.detector.detect(rgb_image, pose, camera_basis, horizontal_fov_deg)
+                 if self.rng.random() < self.p_detect(d.area_px)]
+        h, w = np.asarray(rgb_image).shape[:2]
+        for _ in range(self.rng.poisson(self.false_alarms)):
+            blob = np.zeros((h, w, 3), np.uint8)
+            x, y = int(self.rng.integers(0, w - 14)), int(self.rng.integers(0, h - 10))
+            blob[y:y + 10, x:x + 14] = (235, 10, 199)
+            found += self.detector.detect(blob, pose, camera_basis, horizontal_fov_deg)
+        return found
 
 
 def draw_detections(rgb_image, detections):
