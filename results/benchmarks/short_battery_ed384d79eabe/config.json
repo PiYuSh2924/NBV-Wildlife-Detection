@@ -1,0 +1,127 @@
+{
+  "name": "short_battery",
+  "observations": 30,
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009
+  ],
+  "methods": [
+    "random",
+    "lawnmower",
+    "grid",
+    "geometry_nbv",
+    "visibility_nbv",
+    "proposed_nbv",
+    "proposed_nbv_suppress"
+  ],
+  "world": {
+    "width": 80.0,
+    "depth": 80.0,
+    "trees_per_hectare": 450.0,
+    "num_animals": 16,
+    "species_weights": {
+      "deer": 0.5,
+      "boar": 0.5
+    },
+    "min_animal_separation_m": 4.0,
+    "min_animal_tree_clearance_m": 0.8,
+    "start_inset_m": 4.0,
+    "altitude_m": 24.0
+  },
+  "sensor": {
+    "image_width": 480,
+    "image_height": 360,
+    "hfov_deg": 60.0,
+    "camera_far_m": 100.0,
+    "min_blob_area_px": 12,
+    "lidar_azimuth_samples": 400,
+    "lidar_elevation_samples": 50,
+    "lidar_vfov_deg": [
+      -7.0,
+      52.0
+    ],
+    "lidar_range_m": 40.0,
+    "lidar_mount": "inverted",
+    "lidar_range_noise_sigma_m": 0.0
+  },
+  "belief": {
+    "cell_size_m": 1.0,
+    "prior": 0.03,
+    "p_detect": 0.9258973488472576,
+    "p_false_alarm": 0.01,
+    "loc_sigma_m": 1.0,
+    "unknown_hazard_per_m": 0.05,
+    "min_detection_visibility": 0.5,
+    "voxel_m": 0.5,
+    "max_range_m": 60.0,
+    "height_layers": [
+      0.4
+    ],
+    "z_max_m": 30.0
+  },
+  "planner": {
+    "altitudes_m": [
+      24.0,
+      14.0
+    ],
+    "lattice_step_m": 8.0,
+    "local_radius_m": 16.0,
+    "global_step_m": 20.0,
+    "pitches_deg": [
+      -90.0,
+      -55.0
+    ],
+    "oblique_yaws_deg": [
+      0.0,
+      90.0,
+      180.0,
+      270.0
+    ],
+    "boundary_margin_m": 2.0,
+    "safety_margin_m": 1.5,
+    "soft_margin_m": 3.0,
+    "speed_mps": 5.0,
+    "w_ig": 1.0,
+    "w_det": 0.5,
+    "w_geo": 0.15,
+    "w_travel": 0.15,
+    "w_risk": 0.3,
+    "unknown_path_weight": 0.3,
+    "stop_if_gain_below": 0.0,
+    "suppress_found_radius_m": 3.0
+  },
+  "evaluation": {
+    "match_radius_m": 3.0,
+    "match_radius_sweep_m": [
+      2.0,
+      3.0,
+      5.0
+    ],
+    "visible_fraction_threshold": 0.25,
+    "drone_radius_m": 0.6,
+    "track_radius_m": 2.5
+  },
+  "realism": {
+    "scenario": "short_battery",
+    "herd_size": 1,
+    "herd_radius_m": 9.0,
+    "walk_speed_mps": 0.0,
+    "mean_rest_s": 15.0,
+    "home_range_m": 12.0,
+    "shrubs_per_hectare": 0.0,
+    "lidar_dropout": 0.0,
+    "position_error_m": 0.0,
+    "half_detection_area_px": 0.0,
+    "false_alarms_per_image": 0.0,
+    "max_flight_m": 350.0,
+    "seconds_per_observation": 2.0
+  }
+}
