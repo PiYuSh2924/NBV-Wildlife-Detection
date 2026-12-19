@@ -1,0 +1,50 @@
+# Reruns the whole benchmark, one machine per test condition. Start it from the Actions tab, or push to
+# a branch named benchmark/<anything>. Results and viewer recordings are attached to the run.
+name: Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["benchmark/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  scenario:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [baseline, dense_forest, herds, walking, weak_detector, noisy_sensors, short_battery, everything]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: >
+          python experiments/run_benchmarks.py --scenario ${{ matrix.scenario }} --seeds 10 --observations 30
+          --calibration configs/calibration.json --name ${{ matrix.scenario }} --workers 4 --out out/${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.scenario }}
+          path: |
+            out/
+            !out/**/parts/
+
+  recordings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python experiments/export_viewer.py --workers 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recordings
+          path: web/data/
