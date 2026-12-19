@@ -15,6 +15,7 @@ class ForestEnvironment:
     depth: float
     tree_meshes: list
     combined_mesh: o3d.geometry.TriangleMesh
+    trees: list            # (x, y, trunk_height, crown_height, trunk_radius, crown_radius, (r, g, b)) per tree
 
 
 # ==================================================
@@ -192,6 +193,7 @@ def create_forest(
     rng = np.random.default_rng(seed)
 
     tree_meshes = []
+    trees = []
 
     # --------------------------------------------------
     # FOLIAGE COLOUR VARIATION
@@ -273,6 +275,7 @@ def create_forest(
             crown_color=crown_color
         )
 
+        trees.append((x, y, trunk_height, crown_height, trunk_radius, crown_radius, tuple(crown_color)))
         tree_meshes.append(trunk)
         tree_meshes.append(crown)
 
@@ -291,7 +294,8 @@ def create_forest(
         width=width,
         depth=depth,
         tree_meshes=tree_meshes,
-        combined_mesh=combined_mesh
+        combined_mesh=combined_mesh,
+        trees=trees
     )
 
 
