@@ -1,60 +1,74 @@
-# NBV for Wildlife Detection
+# Finding animals under the trees
 
-M.Tech research simulation: can **visibility/belief-driven Next-Best-View (NBV) planning** help an autonomous UAV find
-more animals under forest canopy than coverage-based or fixed-route search? One drone, one RGB camera, one LiDAR,
-a procedural 3-D forest, a probabilistic belief map, six compared policies and a ground-truth-isolated evaluator.
+A drone has 30 photos to find 16 animals in a forest where tree crowns hide most of the ground. **Where should it look next?**
 
-> **Read first:** `docs/NOVELTY_AND_LIMITS.md` (what may and may not be claimed), `ASSUMPTIONS_REGISTER.md`
-> (every synthetic assumption), `docs/METHODOLOGY.md` (equations), `docs/EXPERIMENTAL_PROTOCOL.md`.
-> The detector is a **synthetic colour-blob proxy** and the sensors are **simplified models**: results say nothing about
-> real wildlife detection performance.
+This project simulates that search and compares seven ways of choosing the next view, from a fixed lawnmower route to a planner that keeps a map of where animals might still be hiding.
 
-## Setup (Windows / Linux, Python 3.11, Open3D 0.20)
-```
-python -m venv .venv && .venv\Scripts\activate          # Linux: source .venv/bin/activate
+[![Two planners searching the same forest side by side](web/preview.jpg)](https://piyush2924.github.io/NBV-Wildlife-Detection/)
+
+**[Open the 3D viewer](https://piyush2924.github.io/NBV-Wildlife-Detection/)** to watch two planners search the same forest side by side, see the photos the drone took, or fly the drone yourself.
+
+## What came out
+
+Average share of the 16 animals found, over ten forests per row:
+
+| Conditions | Lawnmower | Fixed grid | Belief-driven | Coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Published benchmark | 0.54 | 0.67 | 0.77 | **0.90** |
+| Dense forest | 0.21 | 0.29 | **0.39** | 0.38 |
+| Herds | 0.51 | 0.57 | 0.80 | **0.81** |
+| Walking animals | 0.56 | 0.68 | 0.73 | **0.87** |
+| Weak detector | 0.42 | 0.49 | 0.59 | **0.71** |
+| Noisy sensors | 0.55 | 0.67 | 0.76 | **0.82** |
+| Short battery (350 m) | 0.54 | **0.60** | 0.56 | 0.55 |
+| Everything at once | 0.19 | 0.19 | **0.20** | 0.13 |
+
+- **Choosing each view from what the drone has seen so far usually pays off.** The coverage planner, which goes wherever it will see the most new ground, beats the fixed grid in six of the eight conditions.
+- **The advantage costs flight distance.** The coverage planner flies 869 m against the grid's 454 m. Limit every drone to 350 m and no planner has a clear lead.
+- **The belief-driven planner, the one this project set out to test, does not beat plain coverage** on the published benchmark. It draws level in dense forest and with herds. It is ahead only when everything goes wrong at once, and there it finds just a fifth of the animals, about the same as the fixed grid.
+
+All seven planners, confidence intervals, precision and distances are in [docs/RESULTS.md](docs/RESULTS.md).
+
+> Everything here is simulated, and the detector looks for magenta-painted animals. The results compare planning strategies. They say nothing about recognising real wildlife.
+
+## How it works
+
+1. **Look.** The drone renders a photo and a LiDAR scan. The detector only gets the photo.
+2. **Map.** LiDAR returns build a 3D map of trunks and crowns, so the drone knows which ground its photo could not see.
+3. **Update.** Ground it saw clearly becomes less likely to hold an animal. Ground behind a tree stays unknown and never counts as empty.
+4. **Choose.** It scores several hundred safe views by what they should reveal, minus distance and risk, and flies to the best.
+
+The planners cannot see where the animals are. A separate evaluator keeps the score, and tests fail if any planning code can reach the answers. The equations are in [docs/METHOD.md](docs/METHOD.md), and everything taken for granted is in [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+
+## Run it
+
+Needs Python 3.11.
+
+```bash
 pip install -r requirements.txt
-python -m pytest -q tests                                # 28 tests, ~20 s, headless
+python experiments/live_viewer.py        # the same viewer, simulating any forest you ask for
+python -m pytest -q                      # about a minute and a half
 ```
-Tested configuration: `requirements-lock.txt` (the full test-suite and benchmark were executed in a headless Linux
-sandbox with Python 3.12; the Open3D **GUI** could not be run there — see Limitations).
 
-## Run
-| Task | Command |
-|---|---|
-| Interactive 3-D simulation (GUI) | `python experiments/run_interactive_simulation.py` |
-| Same, other policy | `... --method lawnmower` (also `random`, `grid`, `geometry_nbv`, `visibility_nbv`, `proposed_nbv`) |
-| Logic check without a window | `python experiments/run_interactive_simulation.py --dry-run 5` |
-| Calibrate the proxy detector (training seeds) | `python experiments/calibrate_detector.py --seeds 4 --observations 20` |
-| Benchmark (10 seeds × 6 policies × 30 observations) | `python experiments/run_benchmarks.py --seeds 10 --observations 30 --calibration configs/calibration.json --name main --workers 2` |
-| Quick smoke benchmark | `python experiments/run_benchmarks.py --quick` |
-| Figures + statistics | `python experiments/make_report.py results/benchmarks/<run>/ --sensor-samples` |
+On Linux, Open3D also needs `libegl1`, `libgl1` and `libgomp1`.
 
-### Viewer controls
-`SPACE` start/pause · `N` one step · `R` reset · `+`/`-` speed · `G` ground-truth animals · `L` LiDAR · `B` belief map ·
-`V` candidate viewpoints · `C` camera field of view · `ESC` exit. The HUD shows step, pose, heading, next viewpoint,
-detections, NBV score, information gain, belief uncertainty, budget, distance; lines marked EVALUATOR use ground truth for
-display only.
+| To do this | Run this |
+| --- | --- |
+| Benchmark one condition | `python experiments/run_benchmarks.py --scenario herds --seeds 10 --observations 30 --calibration configs/calibration.json --name herds --workers 4` |
+| Rebuild the results page | `python experiments/compare_scenarios.py` |
+| Re-record the website's flights | `python experiments/export_viewer.py` |
+| Step through one flight on the desktop | `python experiments/run_interactive_simulation.py` |
 
-## Main result (read `docs/RESULTS.md`)
-On 10 held-out seeds the belief-driven planner did **not** beat coverage-based NBV (recall 0.77 vs 0.90); all adaptive NBV methods beat fixed routes.
+The **Benchmark** workflow in the Actions tab reruns all eight conditions without installing anything. Results do not depend on the machine: Windows and Linux runs of the published benchmark gave the same 70 flight paths, and a test replays part of it on every push.
 
-## Results location
-`results/benchmarks/<name>_<config-digest>/`: `config.json`, `manifest.json` (git commit, versions), `runs.csv`
-(one row per method × seed), `steps.csv` (per observation), `observability.csv`, `trajectories/`, `belief_snapshots/`,
-`worlds/`, `run.log`, then after `make_report.py`: `figures/` (png+pdf), `summary_table.csv`,
-`paired_comparison.csv`, `summary.md`.
+## Try your own planner
 
-## Architecture (strict one-way information flow; enforced by tests)
-`world.py` (ground truth) → `sensors.py` (RGB image, LiDAR scan only) → `camera_perception.py` (image → detections) +
-`occupancy.py` (LiDAR map) → `belief_map.py` → `planners.py`. `evaluation.py` is the only consumer of ground truth for
-metrics; `episode.py` runs one policy and `simulation.py` holds only drone-side state. Legacy oracle modules
-(`visibility.py`, `wildlife_exploration.py`, `sensor_oracle_legacy.py`, `planner_perception.py`, `belief.py`, …) and
-their outputs are preserved and clearly separate; v1 scripts are kept as `experiments/legacy_*.py`.
+Write a class with a `choose(PlannerInput)` method that returns the next pose, and register it in `simulation.py` and `config.py`. It gets the same candidate views, safety rules and photo budget as the others, and runs in every test condition.
 
-## Physically specified vs simulated
-* **Published (Livox Mid-360):** 360° × 59° FOV (−7…+52°), 200 kpts/s, 10 Hz, 40 m @10 % / 70 m @80 % reflectivity. **Simulated:** regular az/el grid (not the proprietary scan), inverted mount, first-hit ray casting, no noise.
-* **Reference (Basler ace 2 a2A2464-115g5cBAS):** 2448 × 2048, global shutter, 3.45 µm pixels. **Simulated:** 480 × 360 pinhole render, 60° horizontal FOV — a *placeholder*, since the real FOV depends on an unselected lens.
-* Everything else (forest, animals, detector, detection probability, visibility hazard, planner weights) is synthetic — see the register.
-
-## Limitations
-See `docs/NOVELTY_AND_LIMITS.md`. The Open3D GUI viewer was ported to the new core but only its non-GUI logic could be exercised here (`--dry-run`); please run it once on your machine and report any window-side errors.
+```
+src/nbv_wildlife/   simulation, sensors, mapping, belief, planners, evaluator
+experiments/        benchmarks, recording, viewers
+results/            every run behind the tables
+web/                the 3D viewer, plain JavaScript and three.js
+tests/
+```
