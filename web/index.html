@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finding animals under the trees</title>
+  <meta name="description" content="A drone has 30 photos to find 16 animals hidden in a forest. Watch different ways of choosing the next view compete, or try it yourself.">
+  <meta property="og:title" content="Finding animals under the trees">
+  <meta property="og:description" content="A drone has 30 photos to find 16 animals hidden in a forest. Where should it look next?">
+  <meta property="og:image" content="https://piyush2924.github.io/NBV-Wildlife-Detection/preview.jpg">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="vendor/overpass.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="sim" id="sim" aria-label="Simulation">
+    <canvas id="view" aria-label="3D forest. Drag to look around, scroll to zoom."></canvas>
+    <div class="scores" id="scores"></div>
+
+    <form class="card setup" id="setup">
+      <h1>Finding animals under the trees</h1>
+      <p>A drone has 30 photos to find 16 animals. Tree crowns hide most of them, so what matters is where it looks next.</p>
+      <label>Planner <select id="planner-a"></select></label>
+      <label>Compare with <select id="planner-b"></select></label>
+      <div class="pair">
+        <label>Forest <select id="forest"></select><input id="seed" type="number" min="0" max="999999" value="2000" hidden></label>
+        <label>Conditions <select id="scenario"></select></label>
+      </div>
+      <p class="note" id="note"></p>
+      <button type="button" class="primary" id="try">Try it yourself</button>
+    </form>
+
+    <div class="card manual" id="manual" hidden>
+      <h2>Your turn</h2>
+      <p>Click the forest to choose where to fly, set the height and camera, then take the photo. Animals stay hidden until you photograph them.</p>
+      <fieldset><legend>Height</legend><div class="seg" id="heights"></div></fieldset>
+      <fieldset><legend>Camera</legend><div class="seg" id="aims"></div></fieldset>
+      <p class="note" id="manual-status" role="status"></p>
+      <div class="row"><button type="button" class="primary" id="shoot" disabled>Take photo</button><button type="button" id="quit">Back to the planners</button></div>
+    </div>
+
+    <div class="card side" id="side">
+      <h2>Animals found</h2>
+      <div id="chart"></div>
+    </div>
+
+    <div class="tools">
+      <div class="seg" id="modes" role="group" aria-label="Camera">
+        <button data-mode="orbit" aria-pressed="true">Overview</button><button data-mode="follow" aria-pressed="false">Follow</button><button data-mode="eye" aria-pressed="false">Drone's eye</button>
+      </div>
+      <details id="layers"><summary>Layers</summary>
+        <div class="card">
+          <label>Tree crowns <select id="trees"><option value="see">See-through</option><option value="solid">Solid</option><option value="off">Hidden</option></select></label>
+          <label class="check"><input type="checkbox" data-layer="belief" checked> What the drone believes</label>
+          <div class="legend" aria-hidden="true"><i class="unseen"></i>Not seen <i class="clear"></i>Seen, empty <i class="likely"></i>Animal likely</div>
+          <label class="check"><input type="checkbox" data-layer="lidar"> Its LiDAR map</label>
+          <label class="check"><input type="checkbox" data-layer="ideas"> Best next views it weighed up</label>
+          <label class="check"><input type="checkbox" data-layer="animals"> Animals it has not found</label>
+        </div>
+      </details>
+    </div>
+
+    <div class="card reel">
+      <div class="transport">
+        <button id="play" class="primary" aria-label="Play"></button>
+        <button id="prev" aria-label="Previous photo">‹</button><button id="next" aria-label="Next photo">›</button>
+        <output id="clock"></output>
+        <label>Speed <select id="speed"><option value="0.6">Slow</option><option value="1.2" selected>Normal</option><option value="3">Fast</option></select></label>
+      </div>
+      <div id="strips"></div>
+    </div>
+    <p class="status" id="status" role="status">Loading the forest…</p>
+  </section>
+
+  <section class="text">
+    <h2>What the experiments show</h2>
+    <div id="findings">
+      <p><b>Choosing each view from what the drone has seen so far usually pays off.</b> The coverage planner, which goes wherever it will see the most new ground, beats the fixed grid in six of the eight conditions.</p>
+      <p><b>It costs flight distance.</b> The coverage planner flies 869 m against the grid's 454 m. Limit every drone to 350 m and no planner has a clear lead.</p>
+      <p><b>Knowing where animals might be did not beat looking everywhere.</b> The belief-driven planner is the one this project set out to test, and it trails plain coverage on a calm day. It draws level in dense forest and with herds. When everything goes wrong at once it is ahead, but finds only a fifth of the animals.</p>
+    </div>
+    <div class="scroll"><table id="results"></table></div>
+    <p class="caption">Average share of the 16 animals found, over ten forests per row. Darker is better. The best planner in each row is underlined.</p>
+
+    <h2>How the drone decides</h2>
+    <ol class="steps">
+      <li><b>Look.</b> It takes a photo and a LiDAR scan. The animal detector only gets the photo.</li>
+      <li><b>Map.</b> LiDAR returns become a 3D map of trunks and crowns, so the drone knows which ground its photo could not see.</li>
+      <li><b>Update.</b> Ground it saw clearly becomes less likely to hold an animal. Ground behind a tree stays unknown and never counts as empty.</li>
+      <li><b>Choose.</b> It scores several hundred safe views by what they should reveal, minus flight distance and risk, and flies to the best one.</li>
+    </ol>
+    <p>The planners never see where the animals are. A separate evaluator keeps the score, and tests fail if any planning code can reach the answers.</p>
+
+    <h2>What this does not show</h2>
+    <p>Everything here is simulated. Animals are painted magenta and the detector looks for that colour, so these numbers say nothing about recognising real wildlife. The forest is flat, and there is no wind.</p>
+    <p><a href="https://github.com/PiYuSh2924/NBV-Wildlife-Detection">Code, data and method on GitHub</a></p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

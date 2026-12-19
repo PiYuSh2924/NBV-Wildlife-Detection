@@ -1,0 +1,408 @@
+{
+ "worlds": [
+  {
+   "scenario": "baseline",
+   "seed": 2000
+  },
+  {
+   "scenario": "baseline",
+   "seed": 2001
+  },
+  {
+   "scenario": "baseline",
+   "seed": 2002
+  },
+  {
+   "scenario": "dense_forest",
+   "seed": 2000
+  },
+  {
+   "scenario": "herds",
+   "seed": 2000
+  },
+  {
+   "scenario": "walking",
+   "seed": 2000
+  },
+  {
+   "scenario": "weak_detector",
+   "seed": 2000
+  },
+  {
+   "scenario": "noisy_sensors",
+   "seed": 2000
+  },
+  {
+   "scenario": "short_battery",
+   "seed": 2000
+  },
+  {
+   "scenario": "everything",
+   "seed": 2000
+  }
+ ],
+ "scenarios": {
+  "baseline": "The published benchmark.",
+  "dense_forest": "Twice the trees, plus shrubs at animal height.",
+  "herds": "The same 16 animals in herds of four.",
+  "walking": "Animals walk at 0.5 m/s between rests.",
+  "weak_detector": "Small or half-hidden animals are often missed, and one image in ten has a false alarm.",
+  "noisy_sensors": "LiDAR range noise and lost returns, and a drone that is off by about half a metre.",
+  "short_battery": "350 m of flight, whatever the number of images.",
+  "everything": "All of the above at once, with a 600 m battery."
+ },
+ "results": {
+  "baseline": {
+   "random": {
+    "recall": 0.5375,
+    "distance": 755,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.5375,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.6687,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.9,
+    "distance": 869,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.8438,
+    "distance": 778,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.7688,
+    "distance": 718,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.8562,
+    "distance": 826,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "dense_forest": {
+   "random": {
+    "recall": 0.1812,
+    "distance": 717,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.2125,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.2875,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.375,
+    "distance": 892,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.375,
+    "distance": 867,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.3875,
+    "distance": 838,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.4188,
+    "distance": 897,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "herds": {
+   "random": {
+    "recall": 0.4688,
+    "distance": 755,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.5125,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.575,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.8063,
+    "distance": 871,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.8187,
+    "distance": 779,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.8,
+    "distance": 708,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.8063,
+    "distance": 849,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "walking": {
+   "random": {
+    "recall": 0.5312,
+    "distance": 755,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.5625,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.675,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.8688,
+    "distance": 869,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.825,
+    "distance": 779,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.7312,
+    "distance": 648,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.8063,
+    "distance": 832,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "weak_detector": {
+   "random": {
+    "recall": 0.4062,
+    "distance": 755,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.4188,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.4875,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.7063,
+    "distance": 869,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.5875,
+    "distance": 778,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.5938,
+    "distance": 738,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.65,
+    "distance": 855,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "noisy_sensors": {
+   "random": {
+    "recall": 0.5563,
+    "distance": 743,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.55,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.6687,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.8187,
+    "distance": 878,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.775,
+    "distance": 834,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.7625,
+    "distance": 697,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.8125,
+    "distance": 833,
+    "photos": 30.0,
+    "forests": 10
+   }
+  },
+  "short_battery": {
+   "random": {
+    "recall": 0.3063,
+    "distance": 330,
+    "photos": 13.6,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.5375,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.6,
+    "distance": 344,
+    "photos": 23.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.55,
+    "distance": 326,
+    "photos": 11.8,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.5312,
+    "distance": 333,
+    "photos": 12.4,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.5563,
+    "distance": 335,
+    "photos": 14.0,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.5188,
+    "distance": 324,
+    "photos": 12.0,
+    "forests": 10
+   }
+  },
+  "everything": {
+   "random": {
+    "recall": 0.0875,
+    "distance": 576,
+    "photos": 23.2,
+    "forests": 10
+   },
+   "lawnmower": {
+    "recall": 0.1875,
+    "distance": 331,
+    "photos": 20.0,
+    "forests": 10
+   },
+   "grid": {
+    "recall": 0.1938,
+    "distance": 454,
+    "photos": 30.0,
+    "forests": 10
+   },
+   "geometry_nbv": {
+    "recall": 0.1313,
+    "distance": 588,
+    "photos": 17.7,
+    "forests": 10
+   },
+   "visibility_nbv": {
+    "recall": 0.15,
+    "distance": 569,
+    "photos": 19.2,
+    "forests": 10
+   },
+   "proposed_nbv": {
+    "recall": 0.2,
+    "distance": 589,
+    "photos": 20.7,
+    "forests": 10
+   },
+   "proposed_nbv_suppress": {
+    "recall": 0.1625,
+    "distance": 573,
+    "photos": 17.6,
+    "forests": 10
+   }
+  }
+ }
+}
