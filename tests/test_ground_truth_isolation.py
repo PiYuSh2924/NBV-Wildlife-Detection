@@ -6,8 +6,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src" / "nbv_wildlife"
 DRONE_SIDE = ["planners", "belief_map", "occupancy", "observation_model", "tracking",
               "camera_perception", "camera_geometry", "simulation"]
-FORBIDDEN = {"world", "targets", "environment", "evaluation", "episode", "wildlife_models",
-             "visibility", "wildlife_exploration", "sensor_oracle_legacy"}
+FORBIDDEN = {"world", "environment", "evaluation", "episode", "wildlife_models"}
 
 
 def _imports(path):

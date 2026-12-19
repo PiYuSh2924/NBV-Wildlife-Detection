@@ -4,9 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nbv-wildlife-detection"
-version = "0.1.0"
-description = "Next-Best-View planning for UAV-based wildlife detection"
+version = "1.0.0"
+description = "Next-Best-View planning for UAV-based wildlife detection under vegetation occlusion"
 requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "open3d>=0.18", "opencv-python>=4.8", "numba>=0.60", "matplotlib>=3.7", "pandas>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
