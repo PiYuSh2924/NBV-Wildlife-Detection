@@ -1,0 +1,20 @@
+{
+  "p_detect": 1.0,
+  "p_detect_ci95": [
+    0.9258973488472576,
+    0.9999999999999999
+  ],
+  "n_visible_animal_frames": 48,
+  "detect_rate_when_not_visible": 0.020833333333333332,
+  "n_not_visible_animal_frames": 144,
+  "mean_v_pred_when_visible": 0.632020704459758,
+  "mean_v_pred_when_not_visible": 0.10284326393682204,
+  "train_seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "visible_fraction_threshold": 0.25,
+  "note": "Calibrates the synthetic magenta-blob proxy detector only; not real-world accuracy."
+}
