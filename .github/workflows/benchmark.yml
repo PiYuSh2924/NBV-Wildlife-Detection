@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgl1 libgomp1  # Open3D needs them
       - run: pip install -r requirements.txt
       - run: >
           python experiments/run_benchmarks.py --scenario ${{ matrix.scenario }} --seeds 10 --observations 30
@@ -42,6 +43,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgl1 libgomp1  # Open3D needs them
       - run: pip install -r requirements.txt
       - run: python experiments/export_viewer.py --workers 4
       - uses: actions/upload-artifact@v4
